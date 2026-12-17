@@ -1,0 +1,14 @@
+/data/
+.venv/
+__pycache__/
+*.pyc
+/reports/control.csv
+.env
+.pytest_cache/
+.idea/
+.vscode/
+/predictions/
+/control/
+*.tif
+*.tiff
+*.zip

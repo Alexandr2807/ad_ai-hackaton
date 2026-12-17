@@ -1,0 +1,36 @@
+# Filament Challenge 2026 · Трек A
+
+Сегментация филаментов на изображениях флуоресцентной микроскопии. Цель эксперимента — сравнить порог Оцу (M0) с вычитанием плавного фона перед тем же порогом (M1).
+
+В первом коммите main находится каркас. У команд работают справки --help. Вычислительные модули 2–4 пока завершаются с явным сообщением о недостающей реализации. Значения sigma в config.json предварительные.
+
+| Участник | Файлы | Задача |
+|---|---|---|
+| 1 · sasha | src/data_io.py, download_data.py, prepare_data.py, splits.csv, reports/data.md | Подготовка данных и проверка разметки в отдельной ветке sasha |
+| 2 | src/segment.py, predict.py, config.json | M0/M1 и обработка папки без эталонов |
+| 3 | src/metrics.py, evaluate.py, results/ | Метрики, выбор параметров, таблицы per_record.csv и summary.csv |
+| 4 | src/visualize.py, visualize.py, reports/report.md | Иллюстрации, реальные данные, отчёт и проверка воспроизводимости |
+
+## Начало работы
+
+Клонируйте репозиторий и создайте свою ветку от актуальной main. Например, для участника 2 выполните git switch -c segmentation. Для 3 и 4 подойдут metrics и report. Каждый добавляет зависимости в requirements.txt и тесты в tests/test_имя.py. Изменения отправляйте через Pull Request в main. После слияния sasha обновите свою ветку командами git fetch origin и git merge origin/main.
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m unittest discover -s tests -v
+.\.venv\Scripts\python predict.py --help
+.\.venv\Scripts\python evaluate.py --help
+.\.venv\Scripts\python visualize.py --help
+~~~
+
+Используем Python 3.11. В ветке sasha и после её слияния инструкции по получению данных находятся в README_DATA.md. Данные и предсказания остаются локально. До слияния для интеграции можно выполнить git fetch origin и git merge origin/sasha в своей рабочей ветке.
+
+## Как соединяются модули
+
+1. read_stack(record_id, root="data") возвращает uint16 (T, Y, X). Для реальной записи ID равен "real". Кадры нумеруются с нуля. read_masks возвращает bool только для синтетики.
+2. segment(frame, config) получает двумерный кадр и словарь, возвращает bool той же формы. predict.py принимает --input, --config, --output. Внутренний путь для обмена — predictions/M0/S0002.tif и аналогично для M1, uint8 0/1 по страницам. Для сдачи сверить формат с техническим приложением.
+3. evaluate.py принимает --data, --predictions, --splits, --output. Сначала проверить ID, число и размеры кадров. score_record получает два булевых стека, суммирует TP, FP и FN по записи. Возвращает dice, iou, precision, recall. Внутри команды неопределённые значения пропускаем с указанием числа вошедших записей.
+4. visualize.py принимает --data, --predictions, --output. На синтетике показать FP и FN, на реальной записи кадры 0, 15, 29 без расчёта метрик.
+
+Параметры выбираем только на dev по среднему Dice с равным весом записей. При равенстве выбираем M0. После фиксации конфигурации однократно сравниваем оба метода на val. Контрольные данные храним отдельно. В отчёте фиксируем вклад каждого и использование ИИ.
