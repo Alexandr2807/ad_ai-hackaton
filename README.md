@@ -2,7 +2,7 @@
 
 Сегментация филаментов на изображениях флуоресцентной микроскопии. Цель эксперимента — сравнить порог Оцу (A0) с вычитанием плавного фона перед тем же порогом (A1).
 
-Реализованы загрузка и [сегментация](reports/segmentation.md). [Оценка и проверка масок](README_METRICS.md) · [результаты validation](reports/metrics.md). По среднему Dice лидирует configs/a1_15.json. В config.json пока сохранён базовый A0.
+Реализованы загрузка и [сегментация](reports/segmentation.md). [Оценка и проверка масок](README_METRICS.md) · [результаты validation](reports/metrics.md). [Итоговый test](reports/test.md) завершён. В config.json и configs/final.json зафиксирован A1_15. Базовый A0 доступен в configs/a0.json.
 
 | Участник | Файлы | Задача |
 |---|---|---|
