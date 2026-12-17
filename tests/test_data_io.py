@@ -61,14 +61,20 @@ class TestData(unittest.TestCase):
             read_mask("real", 0, self.root)
 
     def test_split(self):
-        ids = [f"S{i:04}" for i in range(1,73)]
-        s = make_split(reversed(ids))
-        self.assertEqual(list(s.values()).count("dev"), 54)
-        self.assertEqual(list(s.values()).count("val"), 18)
-        with open("splits.csv") as f:
-            self.assertEqual(list(csv.reader(f))[1:], [[i,s[i]] for i in ids])
+        import collections
+        with open("split.csv") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual([r["record_id"] for r in rows], [f"S{i:04}" for i in range(1,73)])
+        cells = collections.defaultdict(collections.Counter)
+        for r in rows:
+            cells[r["cell_density"], r["cell_snr"]][r["split"]] += 1
+        self.assertEqual(len(cells), 9)
+        for counts in cells.values():
+            self.assertEqual(counts, {"train": 4, "validation": 2, "test": 2})
+        meta = [dict(r, id=r["record_id"], seed=i) for i,r in enumerate(rows)]
+        self.assertEqual(make_split(meta[::-1]), {r["id"]:r["split"] for r in meta})
         with self.assertRaises(ValueError):
-            make_split(ids[:-1]+ids[:1])
+            make_split(meta[:-1]+meta[:1])
 
     @unittest.skipUnless(Path("data/S0002.zip").exists(), "Download data first")
     def test_release(self):
