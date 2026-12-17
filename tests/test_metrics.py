@@ -234,3 +234,22 @@ class EvaluationTest(unittest.TestCase):
         from src.protocol import select
         with self.assertRaises(ValueError):
             select([dict(method="A0", split="train", dice=1.0)])
+
+    def test_metadata_disagreement(self):
+        rows = read_rows(self.split)
+        bad = self.root / "incorrect.csv"
+        write_csv(bad, [dict(item, cell_density=999) for item in rows])
+        with self.assertRaisesRegex(ValueError, "cell_density"):
+            protocol(bad, self.index)
+
+    def test_team_contract(self):
+        from src.segment import segment
+        args = parser().parse_args(["--data", "data", "--predictions", "predictions",
+                                    "--splits", "split.csv", "--output", "results"])
+        self.assertEqual(args.split, "pilot")
+        configs = json.loads(Path("configs/variants.json").read_text())
+        self.assertTrue({"A0", "A1_15", "A1_30"} <= configs.keys())
+        for cfg in configs.values():
+            mask = segment(self.mask[0].astype("uint16"), cfg)
+            self.assertEqual(mask.shape, self.mask[0].shape)
+            self.assertEqual(mask.dtype, bool)

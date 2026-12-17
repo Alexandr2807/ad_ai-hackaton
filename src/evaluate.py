@@ -129,6 +129,10 @@ def code_version():
 
 
 def evaluate(args):
+    if args.index is None:
+        args.index = args.data / "index.csv"
+    if args.split != "test" and not args.configs:
+        args.configs = Path("configs/variants.json")
     groups, metadata, threshold = protocol(args.splits, args.index)
     ids = groups["train"][:2] if args.split == "pilot" else groups[args.split]
     signature = dict(split_hash=digest(args.splits), index_hash=digest(args.index),
@@ -189,13 +193,14 @@ def evaluate(args):
 
 def parser():
     cli = argparse.ArgumentParser(description=__doc__)
-    for key in ("data", "splits", "index", "output"):
+    for key in ("data", "splits", "output"):
         cli.add_argument("--" + key, type=Path, required=True)
+    cli.add_argument("--index", type=Path, help="Defaults to index.csv under --data")
     cli.add_argument("--predictions", type=Path, help="TIFF root, otherwise call segment")
     cli.add_argument("--timings", type=Path, help="CSV: record_id, method, segment_ns")
     cli.add_argument("--configs", type=Path, help="JSON mapping method labels to configs")
     cli.add_argument("--fixed", type=Path, help="run.json from validation")
-    cli.add_argument("--split", choices=("pilot", "train", "validation", "test"), required=True)
+    cli.add_argument("--split", choices=("pilot", "train", "validation", "test"), default="pilot")
     return cli
 
 

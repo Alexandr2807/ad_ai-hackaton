@@ -6,7 +6,7 @@
 
 ~~~powershell
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
+python -m pytest -q
 python -m src.evaluate --help
 ~~~
 
@@ -18,14 +18,14 @@ python -m src.evaluate --help
 
 - Нужны ZIP S0001…S0072 и исходный index.csv из Zenodo. Каталог --data содержит сами ZIP. Реальную серию и контроль организатора не передавайте на оценку.
 - Участник 1 предоставляет сохранённый split.csv. Нужны столбцы id или record_id и split со значениями train, validation, test. В каждом из девяти сочетаний cell_density и cell_snr должно быть по 4/2/2 записи. ID сопоставляются один к одному. Для проверки одного только разбиения можно запустить команду ниже.
-- В configs/variants.example.json приведены **примеры**, их необходимо сверить с участником 2. Сохраните согласованные варианты в configs/variants.json. Ключи A0, A1_15 и A1_30 идентифицируют базу и вычитание фона с разными масштабами. Для первого прогона допустим один A0. Сравнение A2 и A3 необязательно. Метаданные используются только для анализа.
+- По умолчанию используются командные параметры из configs/variants.json. Ключи A0, A1_15 и A1_30 идентифицируют базу и вычитание фона с разными масштабами. Сравнение A2 и A3 необязательно. Метаданные используются только для анализа. Если не заданы --index и --split, используются index.csv из --data и режим pilot.
 - Каждый прогон пишется в отдельную пустую папку. Все файлы до передачи участнику 4 остаются локальными. Папка с .gitkeep разрешена.
 
 ~~~powershell
 python -c "from pathlib import Path; from src.protocol import protocol; groups, _, threshold = protocol(Path('split.csv'), Path('data/index.csv')); print({k:len(v) for k,v in groups.items()}, threshold)"
 ~~~
 
-### Режим 1. Вызов segment после подключения участника 2
+### Режим 1. Прямой вызов segment
 
 ~~~powershell
 python -m src.evaluate --data data --index data/index.csv --splits split.csv --configs configs/variants.json --split pilot --output results/pilot

@@ -35,6 +35,9 @@ def protocol(split_path, index_path):
             raise ValueError(f"{rid}: expected train, validation or test")
         groups[group].append(rid)
         item = index[rid]
+        for field in ("cell_density", "cell_snr", "speed_regime", "camera_regime"):
+            if field in split[rid] and split[rid][field] != item[field]:
+                raise ValueError(f"{rid}: {field} differs from index.csv")
         bg = float(item["bg_inhomogeneity"])
         if not isfinite(bg) or not item["camera_regime"]:
             raise ValueError(f"{rid}: invalid metadata")
