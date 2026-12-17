@@ -2,7 +2,7 @@
 
 Сегментация филаментов на изображениях флуоресцентной микроскопии. Цель эксперимента — сравнить порог Оцу (M0) с вычитанием плавного фона перед тем же порогом (M1).
 
-В первом коммите main находится каркас. У команд работают справки --help. Вычислительные модули 2–4 пока завершаются с явным сообщением о недостающей реализации. Значения sigma в config.json предварительные.
+Реализованы загрузка и [сегментация](reports/segmentation.md). config.json запускает базовый M0 до выбора на validation. Оценка и визуализация интегрируются отдельно.
 
 | Участник | Файлы | Задача |
 |---|---|---|
@@ -18,7 +18,7 @@
 ~~~powershell
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
-.\.venv\Scripts\python -m unittest discover -s tests -v
+.\.venv\Scripts\python -m pytest -q
 .\.venv\Scripts\python predict.py --help
 .\.venv\Scripts\python evaluate.py --help
 .\.venv\Scripts\python visualize.py --help

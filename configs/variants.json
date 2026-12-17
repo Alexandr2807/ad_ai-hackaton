@@ -1,0 +1,19 @@
+{
+  "M0": {
+    "method": "M0",
+    "invert": false,
+    "smooth_sigma": 1.0
+  },
+  "M1_15": {
+    "method": "M1",
+    "invert": false,
+    "smooth_sigma": 1.0,
+    "background_sigma": 15.0
+  },
+  "M1_30": {
+    "method": "M1",
+    "invert": false,
+    "smooth_sigma": 1.0,
+    "background_sigma": 30.0
+  }
+}

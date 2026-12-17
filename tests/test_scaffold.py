@@ -16,4 +16,5 @@ class ScaffoldTest(unittest.TestCase):
         config = json.loads(Path("config.json").read_text(encoding="utf-8"))
         self.assertIn(config["method"], ("M0", "M1"))
         self.assertIsInstance(config["invert"], bool)
-        self.assertGreater(config["background_sigma"], config["smooth_sigma"])
+        if config["method"] == "M1":
+            self.assertGreater(config["background_sigma"], config["smooth_sigma"])
