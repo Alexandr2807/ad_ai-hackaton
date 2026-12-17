@@ -111,7 +111,7 @@ def main():
     inventory.append(dict(record_id="real", split="real", frames=len(real),
                           height=512, width=512, dtype=str(real.dtype),
                           minimum=real.min(), maximum=real.max(), mask_values=""))
-    save("splits.csv", [dict(record_id=r["id"], split=split[r["id"]],
+    save("split.csv", [dict(record_id=r["id"], split=split[r["id"]],
                              cell_density=r["cell_density"], cell_snr=r["cell_snr"],
                              camera_regime=r["camera_regime"], speed_regime=r["speed_regime"])
                         for r in sorted(rows, key=lambda a: a["id"])])

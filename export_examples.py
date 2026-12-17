@@ -8,7 +8,7 @@ from src.data_io import read_pair, read_frame
 
 
 def export():
-    with open("splits.csv") as f:
+    with open("split.csv") as f:
         dev = {r["record_id"] for r in csv.DictReader(f) if r["split"] == "train"}
     out = Path("data/examples")
     out.mkdir(exist_ok=True)

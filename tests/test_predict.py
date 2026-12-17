@@ -20,7 +20,7 @@ def test_predict(tmp_path, count):
     tifffile.imwrite(source / "stack.tif", x, photometric="minisblack")
     for name in ("mask", "centerline"):
         (source / f"{name}.tif").write_bytes(b"must not be read")
-    cfg = json.loads(Path("configs/m1_15.json").read_text())
+    cfg = json.loads(Path("configs/a1_15.json").read_text())
     out = tmp_path / "results"
     predict(source.parent, cfg, out)
     assert list(out.iterdir()) == [out / "record.tif"]

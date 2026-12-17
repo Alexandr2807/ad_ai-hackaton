@@ -62,7 +62,7 @@ class TestData(unittest.TestCase):
 
     def test_split(self):
         import collections
-        with open("splits.csv") as f:
+        with open("split.csv") as f:
             rows = list(csv.DictReader(f))
         self.assertEqual([r["record_id"] for r in rows], [f"S{i:04}" for i in range(1,73)])
         cells = collections.defaultdict(collections.Counter)

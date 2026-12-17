@@ -12,7 +12,7 @@ from src.segment import segment
 
 def train_sample():
     selected = {}
-    with open("splits.csv", encoding="utf-8-sig", newline="") as stream:
+    with open("split.csv", encoding="utf-8-sig", newline="") as stream:
         for row in csv.DictReader(stream):
             if row["split"] == "train":
                 cell = row["cell_density"], row["cell_snr"]
@@ -26,7 +26,7 @@ def train_sample():
 
 def main():
     configs = {name: json.loads(Path(f"configs/{name}.json").read_text())
-               for name in ("m0", "m1_15", "m1_30")}
+               for name in ("a0", "a1_15", "a1_30")}
     elapsed = dict.fromkeys(configs, 0.0)
     count = 0
     for sid in train_sample():
@@ -35,7 +35,7 @@ def main():
         if sid == "S0002":
             for i in (0, 14, 29):
                 masks = [segment(stack[i], cfg) for cfg in configs.values()]
-                print(i, [int(m.sum()) for m in masks], "M1 xor", (masks[1] ^ masks[2]).sum())
+                print(i, [int(m.sum()) for m in masks], "A1 xor", (masks[1] ^ masks[2]).sum())
         for name, cfg in configs.items():
             segment(stack[0], cfg)
             for frame in stack:

@@ -11,7 +11,7 @@ python -m venv .venv
 .\.venv\Scripts\python export_examples.py
 ~~~
 
-Загрузчик сверяет MD5 с метаданными Zenodo из sources.json. При сбое повторить ту же команду, проверенные файлы пропускаются. Для реальной записи берём TIFF, который авторы получили без потерь из GMV. Скрипт подготовки проверяет SHA-256 синтетических архивов, индексы и геометрию разметки, пересоздаёт splits.csv, reports/inventory.csv и reports/development.csv. Для аудита в data/ должны лежать исходные ZIP без распакованных папок Sxxxx.
+Загрузчик сверяет MD5 с метаданными Zenodo из sources.json. При сбое повторить ту же команду, проверенные файлы пропускаются. Для реальной записи берём TIFF, который авторы получили без потерь из GMV. Скрипт подготовки проверяет SHA-256 синтетических архивов, индексы и геометрию разметки, пересоздаёт split.csv, reports/inventory.csv и reports/development.csv. Для аудита в data/ должны лежать исходные ZIP без распакованных папок Sxxxx.
 
 ## Участникам 2 и 3
 
@@ -21,7 +21,7 @@ python -m venv .venv
 import csv
 from src.data_io import read_frame, read_mask, read_stack, read_masks, read_pair
 
-with open("splits.csv") as f:
+with open("split.csv") as f:
     train = [r["record_id"] for r in csv.DictReader(f) if r["split"] == "train"]
 
 frame = read_frame("S0002", 0)  # вход для segment, uint16
