@@ -1,4 +1,4 @@
-"""Audit the published validation tables without loading data or running a model."""
+"""Audit the published validation and test tables without loading data or running a model."""
 import csv
 import json
 from collections import defaultdict
@@ -10,9 +10,14 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "results" / "validation"
-RUN = json.loads((OUT / "run.json").read_text(encoding="utf-8"))
-METHODS = set(RUN["configs"])
+@pytest.fixture(params=["validation", "test"])
+def run(request):
+    path = ROOT / "results" / request.param / "run.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["split"] == request.param
+    return data
+
+
 COUNTS = ("tp", "fp", "fn", "tn")
 
 
@@ -21,11 +26,11 @@ def read(path):
         return list(csv.DictReader(stream))
 
 
-def table(name, *keys):
-    rows = read(OUT / (name + ".csv"))
+def table(run, name, *keys):
+    rows = read(ROOT / "results" / run["split"] / (name + ".csv"))
     result = {tuple(r[k] for k in keys): r for r in rows}
     assert len(result) == len(rows), f"Duplicate keys in {name}"
-    assert all(r["split"] == "validation" for r in rows)
+    assert all(r["split"] == run["split"] for r in rows)
     return result
 
 
@@ -34,16 +39,17 @@ def check(row, **expected):
         assert float(row[key]) == pytest.approx(value, rel=1e-10, abs=1e-12), (row, key)
 
 
-def test_validation_counts():
-    ids = {r["record_id"] for r in read(ROOT / "split.csv") if r["split"] == "validation"}
-    assert len(ids) == len(RUN["ids"]) == 18 and ids == set(RUN["ids"])
-    assert RUN["split"] == "validation" and METHODS == {"A0", "A1_15", "A1_30"}
-    frames = table("per_frame", "record_id", "method", "frame")
-    records = table("per_record", "record_id", "method")
-    assert set(records) == set(product(ids, METHODS))
-    assert set(frames) == set(product(ids, METHODS, map(str, range(30))))
+def test_counts(run):
+    methods = set(run["configs"])
+    ids = {r["record_id"] for r in read(ROOT / "split.csv") if r["split"] == run["split"]}
+    assert len(ids) == len(run["ids"]) == 18 and ids == set(run["ids"])
+    assert methods == ({"A0", "A1_15", "A1_30"} if run["split"] == "validation" else {"A0", "A1_15"})
+    frames = table(run, "per_frame", "record_id", "method", "frame")
+    records = table(run, "per_record", "record_id", "method")
+    assert set(records) == set(product(ids, methods))
+    assert set(frames) == set(product(ids, methods, map(str, range(30))))
     for (rid, method), row in records.items():
-        assert json.loads(row["parameters"]) == RUN["configs"][method]
+        assert json.loads(row["parameters"]) == run["configs"][method]
         pages = [frames[rid, method, str(i)] for i in range(30)]
         for page in pages:
             counts = [int(page[k]) for k in COUNTS]
@@ -55,15 +61,16 @@ def test_validation_counts():
               precision=tp/(tp+fp), recall=tp/(tp+fn), fp_per_million=1e6*fp/(fp+tn))
 
 
-def test_validation_summary_and_selection():
-    records = table("per_record", "record_id", "method")
-    summary = table("summary", "method")
-    assert set(summary) == {(m,) for m in METHODS}
+def test_summary_and_selection(run):
+    methods = set(run["configs"])
+    records = table(run, "per_record", "record_id", "method")
+    summary = table(run, "summary", "method")
+    assert set(summary) == {(m,) for m in methods}
     scores = {}
-    for method in METHODS:
-        rows = [records[i, method] for i in RUN["ids"]]
+    for method in methods:
+        rows = [records[i, method] for i in run["ids"]]
         dice = [float(r["dice"]) for r in rows]
-        delta = [d - float(records[i, "A0"]["dice"]) for i, d in zip(RUN["ids"], dice)]
+        delta = [d - float(records[i, "A0"]["dice"]) for i, d in zip(run["ids"], dice)]
         for row, diff in zip(rows, delta):
             check(row, delta_dice=diff)
         scores[method] = mean(dice)
@@ -75,17 +82,28 @@ def test_validation_summary_and_selection():
               wins=sum(x > 0 for x in delta), ties=delta.count(0),
               losses=sum(x < 0 for x in delta),
               ms_per_frame=sum(int(r["segment_ns"]) for r in rows)/540e6)
-    winner = max(sorted(scores), key=scores.get)
-    assert RUN["selected"] == RUN["best_a1"] == winner == "A1_15"
-    assert RUN["fixed"] == {m: RUN["configs"][m] for m in ("A0", winner)}
-    ordered = sorted(RUN["ids"], key=lambda i: (float(records[i, winner]["dice"]), i))
-    assert RUN["examples"] == [ordered[i] for i in (0, 8, 17)]
+    winner = run["selected"]
+    assert winner == run["best_a1"] == "A1_15"
+    if run["split"] == "validation":
+        assert winner == max(sorted(scores), key=scores.get)
+        assert run["fixed"] == {m: run["configs"][m] for m in ("A0", winner)}
+    else:
+        source = ROOT / "results" / "validation" / "run.json"
+        previous = json.loads(source.read_text(encoding="utf-8"))
+        assert run["signature"] == previous["signature"]
+        assert run["configs"] == previous["fixed"]
+        assert run["selected"] == previous["selected"]
+        assert set(run["ids"]).isdisjoint(previous["ids"])
+        for name in ("config.json", "configs/final.json", "configs/a1_15.json"):
+            assert json.loads((ROOT / name).read_text(encoding="utf-8")) == run["configs"][winner]
+    ordered = sorted(run["ids"], key=lambda i: (float(records[i, winner]["dice"]), i))
+    assert run["examples"] == [ordered[i] for i in (0, 8, 17)]
 
 
-def test_validation_groups():
-    records = table("per_record", "record_id", "method")
-    cells = table("cells", "record_id", "method")
-    conditions = table("conditions", "method", "factor", "category")
+def test_groups(run):
+    records = table(run, "per_record", "record_id", "method")
+    cells = table(run, "cells", "record_id", "method")
+    conditions = table(run, "conditions", "method", "factor", "category")
     groups = defaultdict(list)
     assert cells.keys() == records.keys()
     split = {r["record_id"]: r for r in read(ROOT / "split.csv")}
@@ -95,7 +113,7 @@ def test_validation_groups():
         assert cell["snr"] == split[rid]["cell_snr"]
         check(cell, n=2, dice=float(row["dice"]), delta_dice=float(row["delta_dice"]))
         groups[method, "camera", "2017" if split[rid]["camera_regime"] == "2017" else "other"].append(row)
-        low = float(row["bg_inhomogeneity"]) <= RUN["background_threshold"]
+        low = float(row["bg_inhomogeneity"]) <= run["background_threshold"]
         groups[method, "background", "low" if low else "high"].append(row)
     assert groups.keys() == conditions.keys()
     for key, rows in groups.items():
