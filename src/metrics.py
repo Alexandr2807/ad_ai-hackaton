@@ -8,7 +8,7 @@ METRICS = ("dice", "iou", "precision", "recall")
 
 
 def frame_counts(predicted: np.ndarray, truth: np.ndarray) -> np.ndarray:
-    """Return one row of TP, FP, FN per frame, in TIFF page order."""
+    """Return one row of TP, FP, FN, TN per frame, in TIFF page order."""
     if predicted.shape != truth.shape or truth.ndim != 3 or not truth.size:
         raise ValueError(f"Expected matching nonempty TYX stacks: {predicted.shape}, {truth.shape}")
     if predicted.dtype != bool or truth.dtype != bool:
@@ -16,17 +16,19 @@ def frame_counts(predicted: np.ndarray, truth: np.ndarray) -> np.ndarray:
     tp = np.count_nonzero(predicted & truth, axis=(1, 2))
     fp = np.count_nonzero(predicted, axis=(1, 2)) - tp
     fn = np.count_nonzero(truth, axis=(1, 2)) - tp
-    return np.column_stack((tp, fp, fn))
+    tn = truth.shape[1] * truth.shape[2] - tp - fp - fn
+    return np.column_stack((tp, fp, fn, tn))
 
 
-def scores(tp, fp, fn):
-    """Undefined ratios are missing, including Dice for two empty masks."""
+def scores(tp, fp, fn, tn):
+    """Two empty masks agree. Undefined precision and recall remain missing."""
     def ratio(a, b):
         return a / b if b else None
 
     tp, fp, fn = int(tp), int(fp), int(fn)
-    return dict(dice=ratio(2 * tp, 2 * tp + fp + fn),
-                iou=ratio(tp, tp + fp + fn),
+    union = tp + fp + fn
+    return dict(dice=2 * tp / (tp + union) if union else 1.0,
+                iou=tp / union if union else 1.0,
                 precision=ratio(tp, tp + fp),
                 recall=ratio(tp, tp + fn))
 
