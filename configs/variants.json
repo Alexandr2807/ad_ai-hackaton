@@ -1,0 +1,19 @@
+{
+  "A0": {
+    "method": "A0",
+    "invert": false,
+    "smooth_sigma": 1.0
+  },
+  "A1_15": {
+    "method": "A1",
+    "invert": false,
+    "smooth_sigma": 1.0,
+    "background_sigma": 15.0
+  },
+  "A1_30": {
+    "method": "A1",
+    "invert": false,
+    "smooth_sigma": 1.0,
+    "background_sigma": 30.0
+  }
+}
