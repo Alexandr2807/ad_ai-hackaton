@@ -1,5 +1,7 @@
 """Verify the Zenodo release, fix the split and report development data."""
 import csv
+import random
+from collections import Counter, defaultdict
 import hashlib
 from io import BytesIO
 import json
@@ -19,13 +21,30 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def make_split(ids):
-    ids = sorted(ids)
-    require(len(ids) == len(set(ids)) == 72, "Expected 72 unique IDs")
-    order = np.random.default_rng(42).permutation(ids)
-    dev, val = set(order[:54]), set(order[54:])
-    require(not dev & val and dev | val == set(ids), "Invalid split")
-    return {i: "dev" if i in dev else "val" for i in ids}
+def make_split(index):
+    groups = defaultdict(list)
+    for r in index:
+        groups[r["cell_density"], r["cell_snr"]].append(r["id"])
+    require(len(groups) == 9 and all(len(g) == 8 for g in groups.values()), "grid")
+    require(len({r["id"] for r in index}) == len({r["seed"] for r in index}) == 72, "IDs")
+    rng = random.Random(42)
+    # Balance acquisition and motion regimes using metadata only.
+    best = float("inf")
+    for _ in range(2000):
+        trial = {}
+        for key in sorted(groups):
+            ids = sorted(groups[key])
+            rng.shuffle(ids)
+            trial.update(zip(ids, ["train"]*4 + ["validation"]*2 + ["test"]*2))
+        loss = 0
+        for field in ("camera_regime", "speed_regime"):
+            totals = Counter(r[field] for r in index)
+            counts = Counter((trial[r["id"]], r[field]) for r in index)
+            for name, frac in (("train", .5), ("validation", .25), ("test", .25)):
+                loss += sum((counts[name, k] - frac*v)**2 for k, v in totals.items())
+        if loss < best:
+            best, result = loss, trial
+    return result
 
 
 def save(path, rows):
@@ -57,7 +76,7 @@ def inspect_record(rid, split, meta):
     row = dict(record_id=rid, split=split, frames=len(x), height=512, width=512,
                dtype=str(x.dtype), minimum=int(x.min()), maximum=int(x.max()),
                mask_values="0|1" if mask.any() and not mask.all() else str(int(mask.flat[0])))
-    if split == "val":
+    if split != "train":
         return row, None
     stats = dict(record_id=rid, mean=round(x.mean(), 4), std=round(x.std(), 4),
                  positive_pixels=int(mask.sum()), foreground_pct=round(100*mask.mean(), 5),
@@ -71,7 +90,7 @@ def main():
     OUT.mkdir(exist_ok=True)
     with (DATA / "index.csv").open() as f:
         rows = list(csv.DictReader(f))
-    split = make_split(r["id"] for r in rows)
+    split = make_split(rows)
     require({p.stem for p in DATA.glob("*.zip")} == set(split), "Archive list mismatch")
     sums = {name: h for h, name in (line.split() for line in
             (DATA / "SHA256SUMS.txt").read_text().splitlines() if line.strip())}
@@ -92,7 +111,10 @@ def main():
     inventory.append(dict(record_id="real", split="real", frames=len(real),
                           height=512, width=512, dtype=str(real.dtype),
                           minimum=real.min(), maximum=real.max(), mask_values=""))
-    save("splits.csv", [dict(record_id=i, split=s) for i,s in split.items()])
+    save("splits.csv", [dict(record_id=r["id"], split=split[r["id"]],
+                             cell_density=r["cell_density"], cell_snr=r["cell_snr"],
+                             camera_regime=r["camera_regime"], speed_regime=r["speed_regime"])
+                        for r in sorted(rows, key=lambda a: a["id"])])
     save(OUT/"inventory.csv", inventory)
     save(OUT/"development.csv", dev)
     print("Verified 72 synthetic sequences and 1 real sequence")
