@@ -28,8 +28,8 @@ python -c "from pathlib import Path; from src.protocol import protocol; groups, 
 ### Режим 1. Прямой вызов segment
 
 ~~~powershell
-python -m src.evaluate --data data --index data/index.csv --splits split.csv --configs configs/variants.json --split pilot --output results/pilot
-python -m src.evaluate --data data --index data/index.csv --splits split.csv --configs configs/variants.json --split validation --output results/validation
+python -m src.evaluate --data data --index data/index.csv --splits split.csv --configs configs/variants.json --split pilot --output results/pilot_repeat
+python -m src.evaluate --data data --index data/index.csv --splits split.csv --configs configs/variants.json --split validation --output results/validation_repeat
 ~~~
 
 Проба pilot берёт две первые по ID записи train. Для всех 36 используйте --split train и новую папку. Сегментация получает только копию отдельного кадра и параметры. Замер ms_per_frame учитывает только вызов segment. Оценка времени на validation по пробе ориентировочная. measurement_ns в журнале дополнительно включает чтение и расчёт метрик, но не построение графиков и запись файлов.

@@ -242,6 +242,15 @@ class EvaluationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cell_density"):
             protocol(bad, self.index)
 
+    def test_digest_across_git_checkouts(self):
+        from src.evaluate import digest
+        unix = self.root / "unix.csv"
+        windows = self.root / "windows.csv"
+        unix.write_bytes(b"id,split\nS0002,train\n")
+        windows.write_bytes(b"id,split\r\nS0002,train\r\n")
+        self.assertEqual(digest(unix), digest(windows))
+        self.assertNotEqual(digest(unix), digest(self.split))
+
     def test_team_contract(self):
         from src.segment import segment
         args = parser().parse_args(["--data", "data", "--predictions", "predictions",

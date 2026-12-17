@@ -117,7 +117,8 @@ def write_csv(path, rows):
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    # Git may check out the same text with LF or CRLF on different machines.
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def code_version():
