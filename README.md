@@ -33,6 +33,24 @@ python -m venv .venv
 3. evaluate.py принимает --data, --predictions, --splits, --output. Сначала проверить ID, число и размеры кадров. score_record получает два булевых стека, суммирует TP, FP и FN по записи. Возвращает dice, iou, precision, recall. При двух пустых масках Dice и IoU равны 1. Неопределённые Precision и Recall исключаем из среднего с указанием числа записей. Правила организатора приоритетны.
 4. visualize.py принимает --data, --predictions, --output. На синтетике показать FP и FN, на реальной записи кадры 0, 14, 29 без расчёта метрик.
 
+## Иллюстрации для отчёта
+
+Из корня проекта в PowerShell. Нужны реальная серия и четыре архива из sources.json.
+Для повторной сегментации выберите новую папку предсказаний в обеих командах.
+
+~~~powershell
+.\.venv\Scripts\python -c "from download_data import fetch; import sys; sys.exit(0 if all(fetch(n) for n in ['motility_assay_sequence_01.tif','S0002.zip','S0012.zip','S0019.zip','S0064.zip']) else 1)"
+.\.venv\Scripts\python predict.py --input data --config configs/final.json --output predictions/final
+.\.venv\Scripts\python visualize.py --data data --predictions predictions/final --output results/figures
+~~~
+
+Первая команда скачивает только перечисленные файлы. Вторая обрабатывает все записи из data.
+Для одной реальной серии укажите в predict.py вход data/motility_assay_sequence_01.tif.
+Для повторной отрисовки уже рассчитанных масок достаточно последней команды.
+
+- real_overview.png показывает кадры 0, 14 и 29 реальной серии, real_neighbors.png — кадры 13–15. Бирюзовым выделено предсказание. Границы серой шкалы — процентили 1 и 99,9 по всей серии. Они влияют только на отображение.
+- Для каждой синтетической записи строится карта ошибок по эталону mask.tif на кадре 14 (для более короткой записи берётся последний кадр). Цвета и легенда совпадают с картами из src/figures.py.
+
 ## Протокол эксперимента
 
 Используем [split.csv](split.csv) и [описание групп](reports/data.md). Поле split принимает train (36 записей для исследования и замеров), validation (18 для подбора), test (18 для итогового сравнения). Не объединять train и validation при выборе параметров. Старые dev/val и результаты по ним не использовать. Для пилотного запуска взять первые две записи train. Проверка опубликованных результатов без датасета и без запуска сегментации — `python -m pytest -q tests/test_validation.py`.
